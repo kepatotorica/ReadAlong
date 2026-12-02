@@ -31,6 +31,8 @@ import com.readalong.app.data.ReadingPreferences
 import com.readalong.app.data.SettingsRepository
 import com.readalong.app.data.SpeechPreferences
 import com.readalong.app.tts.SpeechModelRepository
+import com.readalong.app.ui.theme.ReaderPaletteTheme
+import com.readalong.app.ui.theme.readerPalette
 import com.readalong.app.ui.voice.VoiceSettingsSection
 import kotlinx.coroutines.launch
 
@@ -46,6 +48,9 @@ fun SettingsScreen(
         .collectAsStateWithLifecycle(initialValue = ReadingPreferences())
     val speech by settings.speechPreferences
         .collectAsStateWithLifecycle(initialValue = SpeechPreferences())
+    // Voice controls take the reading theme, so the picker looks the same here as
+    // it does in the reader.
+    val palette = readerPalette(reading.theme)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -86,15 +91,18 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsCard(title = "Audiobook voice") {
-                VoiceSettingsSection(
-                    preferences = speech,
-                    speechModels = speechModels,
-                    onSelectModel = { id -> scope.launch { settings.setSpeechModel(id) } },
-                    onSelectSystemVoice = { id -> scope.launch { settings.setSystemVoice(id) } },
-                    onSelectNeuralVoice = { id -> scope.launch { settings.setNeuralVoice(id) } },
-                    onSpeedChange = { value -> scope.launch { settings.setSpeechSpeed(value) } },
-                )
+            ReaderPaletteTheme(palette) {
+                SettingsCard(title = "Audiobook voice") {
+                    VoiceSettingsSection(
+                        preferences = speech,
+                        speechModels = speechModels,
+                        palette = palette,
+                        onSelectModel = { id -> scope.launch { settings.setSpeechModel(id) } },
+                        onSelectSystemVoice = { id -> scope.launch { settings.setSystemVoice(id) } },
+                        onSelectNeuralVoice = { id -> scope.launch { settings.setNeuralVoice(id) } },
+                        onSpeedChange = { value -> scope.launch { settings.setSpeechSpeed(value) } },
+                    )
+                }
             }
 
             SettingsCard(title = "About") {

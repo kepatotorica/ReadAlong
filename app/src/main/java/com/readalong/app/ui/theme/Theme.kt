@@ -119,6 +119,43 @@ fun readerPalette(theme: ReaderTheme): ReaderPalette = when (theme) {
     )
 }
 
+/**
+ * Recolours Material components in [content] with the reading paper palette, so
+ * controls that sit on the reading surface (the voice sheet, the audiobook card
+ * in settings) match the theme the reader was opened with.
+ */
+@Composable
+fun ReaderPaletteTheme(palette: ReaderPalette, content: @Composable () -> Unit) {
+    val base = MaterialTheme.colorScheme
+    val accentTint = palette.accent.copy(alpha = 0.16f)
+    val mutedTint = palette.mutedText.copy(alpha = 0.28f)
+    MaterialTheme(
+        colorScheme = base.copy(
+            primary = palette.accent,
+            onPrimary = palette.surface,
+            primaryContainer = accentTint,
+            onPrimaryContainer = palette.accent,
+            secondary = palette.accent,
+            onSecondary = palette.surface,
+            secondaryContainer = accentTint,
+            onSecondaryContainer = palette.accent,
+            background = palette.background,
+            onBackground = palette.text,
+            surface = palette.surface,
+            onSurface = palette.text,
+            surfaceVariant = mutedTint,
+            onSurfaceVariant = palette.mutedText,
+            surfaceContainer = palette.surface,
+            surfaceContainerHigh = palette.surface,
+            surfaceContainerHighest = mutedTint,
+            outline = palette.mutedText,
+            outlineVariant = palette.mutedText.copy(alpha = 0.35f),
+        ),
+        typography = MaterialTheme.typography,
+        content = content,
+    )
+}
+
 fun readerFontFamily(font: ReaderFont): FontFamily = when (font) {
     ReaderFont.SERIF -> FontFamily.Serif
     ReaderFont.SANS -> FontFamily.SansSerif

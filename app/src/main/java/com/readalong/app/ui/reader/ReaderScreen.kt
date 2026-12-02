@@ -93,6 +93,7 @@ import com.readalong.app.tts.SpeechModelRepository
 import com.readalong.app.tts.SpeechScript
 import com.readalong.app.ui.settings.ReadingPreferencesControls
 import com.readalong.app.ui.theme.ReaderPalette
+import com.readalong.app.ui.theme.ReaderPaletteTheme
 import com.readalong.app.ui.theme.readerPalette
 import com.readalong.app.ui.theme.readerTextStyle
 import com.readalong.app.ui.voice.VoiceSettingsSection
@@ -502,32 +503,39 @@ fun ReaderScreen(
         ModalBottomSheet(
             onDismissRequest = { showVoice = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = palette.surface,
+            contentColor = palette.text,
         ) {
             val currentSpeech by settings.speechPreferences
                 .collectAsStateWithLifecycle(initialValue = SpeechPreferences())
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-            ) {
-                Text("Audiobook voice", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = "Tap any sentence in the book to start reading from there.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(12.dp))
-                VoiceSettingsSection(
-                    preferences = currentSpeech,
-                    speechModels = speechModels,
-                    onSelectModel = { id -> scope.launch { settings.setSpeechModel(id) } },
-                    onSelectSystemVoice = { id -> scope.launch { settings.setSystemVoice(id) } },
-                    onSelectNeuralVoice = { id -> scope.launch { settings.setNeuralVoice(id) } },
-                    onSpeedChange = { value -> scope.launch { settings.setSpeechSpeed(value) } },
-                )
-                Spacer(Modifier.height(24.dp))
+            ReaderPaletteTheme(palette) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                ) {
+                    Text("Audiobook voice", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Tap any sentence in the book to start reading from there.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    VoiceSettingsSection(
+                        preferences = currentSpeech,
+                        speechModels = speechModels,
+                        palette = palette,
+                        onSelectModel = { id -> scope.launch { settings.setSpeechModel(id) } },
+                        onSelectSystemVoice = { id -> scope.launch { settings.setSystemVoice(id) } },
+                        onSelectNeuralVoice = { id -> scope.launch { settings.setNeuralVoice(id) } },
+                        onSpeedChange = { value -> scope.launch { settings.setSpeechSpeed(value) } },
+                        // A preview and the book must not talk over each other.
+                        onSampleStart = { controller.pauseIfPlaying() },
+                    )
+                    Spacer(Modifier.height(24.dp))
+                }
             }
         }
     }
