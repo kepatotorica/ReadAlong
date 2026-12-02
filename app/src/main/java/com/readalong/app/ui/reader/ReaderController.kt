@@ -23,6 +23,7 @@ import com.readalong.app.tts.SpeechScript
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Owns one open book: extracted content, the current chapter, its karaoke script,
@@ -313,7 +315,12 @@ class ReaderController(
     private fun saveProgress(sentence: Int) {
         val chapter = chapterIndex
         scope.launch {
-            runCatching { settings.saveProgress(book.id, chapter, sentence) }
+            // Leaving the reader right after moving the place (a hand scroll or a
+            // tap on a sentence) must not drop the save, so the write outlives the
+            // session scope that close() cancels.
+            withContext(NonCancellable) {
+                runCatching { settings.saveProgress(book.id, chapter, sentence) }
+            }
         }
     }
 

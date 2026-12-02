@@ -67,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
@@ -98,7 +99,6 @@ import com.readalong.app.ui.theme.readerPalette
 import com.readalong.app.ui.theme.readerTextStyle
 import com.readalong.app.ui.voice.VoiceSettingsSection
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
@@ -146,6 +146,9 @@ fun ReaderScreen(
     // Where the spoken sentence sits inside each paragraph, reported by the
     // paragraph as it lays out, so follow-scroll can centre that line.
     val sentenceAnchors = remember(chapter?.text) { mutableStateMapOf<Int, SentenceAnchor>() }
+    // Each paragraph's text layout, so a hand scroll can tell which line is at
+    // the top of the page.
+    val paragraphLayouts = remember(chapter?.text) { mutableStateMapOf<Int, TextLayoutResult>() }
     var followHold by remember { mutableStateOf(false) }
     var followTick by remember { mutableIntStateOf(0) }
     var programmaticScrolls by remember { mutableIntStateOf(0) }
@@ -201,6 +204,19 @@ fun ReaderScreen(
         if (abs(delta) > 4f) listState.animateScrollBy(delta)
     }
 
+    /** Character offset of the line at the top edge of the page, or null if unknown. */
+    fun charOffsetAtViewportTop(): Int? {
+        val layout = listState.layoutInfo
+        // Item 0 is the chapter heading, so paragraphs start at item 1.
+        val item = layout.visibleItemsInfo.firstOrNull { it.index > 0 } ?: return null
+        val paragraph = paragraphs.getOrNull(item.index - 1) ?: return null
+        val result = paragraphLayouts[item.index] ?: return paragraph.start
+        // How far the top edge of the page falls below the paragraph's own top.
+        val down = (layout.viewportStartOffset - item.offset).coerceAtLeast(0).toFloat()
+        val offset = result.getOffsetForPosition(Offset(0f, down))
+        return paragraph.start + offset.coerceIn(0, paragraph.text.length)
+    }
+
     // Opening a chapter lands on the sentence that was being read.
     LaunchedEffect(controller.chapterIndex, controller.script) {
         programmaticScrolls++
@@ -232,15 +248,31 @@ fun ReaderScreen(
         }
     }
 
-    // Scrolling by hand takes the view back for ten seconds.
+    // Scrolling by hand takes the view back for ten seconds. With the voice
+    // silent it instead moves the reading position to the sentence at the top of
+    // the page, so a reader following along by eye keeps their place.
     LaunchedEffect(listState, preferences.followReading, controller.chapterIndex) {
-        if (!preferences.followReading) return@LaunchedEffect
+        // Only a scroll the reader started counts; ours already land on the
+        // sentence that is the reading position.
+        var manual: Boolean? = null
         snapshotFlow { listState.isScrollInProgress }
-            .filter { it }
-            .collect {
-                if (programmaticScrolls > 0) return@collect
-                followHold = true
-                followTick++
+            .collect { scrolling ->
+                if (scrolling) {
+                    manual = programmaticScrolls == 0
+                    if (preferences.followReading && manual == true) {
+                        followHold = true
+                        followTick++
+                    }
+                    return@collect
+                }
+                val wasManual = manual == true
+                manual = null
+                if (!wasManual || controller.playback.value.isPlaying) return@collect
+                val script = controller.script ?: return@collect
+                val offset = charOffsetAtViewportTop() ?: return@collect
+                if (script.sentenceAt(offset) == controller.playback.value.sentenceIndex) return@collect
+                // Same path as tapping a sentence: it moves and saves the place.
+                controller.seekToChar(offset)
             }
     }
 
@@ -342,6 +374,7 @@ fun ReaderScreen(
                             onAnchor = { sentence, y ->
                                 sentenceAnchors[index + 1] = SentenceAnchor(sentence, y)
                             },
+                            onLayout = { paragraphLayouts[index + 1] = it },
                         )
                     }
                     item(key = "chapter-footer") {
@@ -640,6 +673,7 @@ private fun ReaderParagraph(
     playback: PlaybackState,
     onSeek: (Int) -> Unit,
     onAnchor: (sentence: Int, centre: Float) -> Unit,
+    onLayout: (TextLayoutResult) -> Unit,
 ) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val latestLayout by rememberUpdatedState(layout)
@@ -673,6 +707,7 @@ private fun ReaderParagraph(
             },
         onTextLayout = { result ->
             layout = result
+            onLayout(result)
             val index = playback.sentenceIndex
             val sentence = script?.sentences?.getOrNull(index)
             val offset = if (sentence == null) -1 else sentence.start - paragraph.start
@@ -881,12 +916,17 @@ private fun countdown(seconds: Int): String {
     return String.format(Locale.US, "%d:%02d", safe / 60, safe % 60)
 }
 
-private data class ParagraphText(val text: String, val start: Int)
+internal data class ParagraphText(val text: String, val start: Int)
 
 /** Where the sentence with [sentence] index starts, measured from the paragraph top. */
 private data class SentenceAnchor(val sentence: Int, val centre: Float)
 
-private fun splitIntoParagraphs(text: String): List<ParagraphText> {
+/**
+ * Splits a chapter into the blocks the reader renders, each remembering where it
+ * starts in the chapter text: the scroll-driven reading position is a character
+ * offset taken from a block's layout, so [ParagraphText.start] has to be exact.
+ */
+internal fun splitIntoParagraphs(text: String): List<ParagraphText> {
     if (text.isBlank()) return emptyList()
     val result = ArrayList<ParagraphText>()
     var cursor = 0
