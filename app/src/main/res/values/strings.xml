@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ReadAlong</string>
+
+    <string name="playback_channel_name">Audiobook playback</string>
+    <string name="playback_channel_description">Keeps reading a book aloud while you are in another app.</string>
+    <string name="playback_chapter_unknown">Reading</string>
+    <string name="playback_sentence_progress">Sentence %1$d of %2$d</string>
+    <string name="playback_action_play">Play</string>
+    <string name="playback_action_pause">Pause</string>
+    <string name="playback_action_next">Next sentence</string>
+    <string name="playback_action_previous">Previous sentence</string>
+    <string name="playback_action_stop">Stop</string>
+</resources>
