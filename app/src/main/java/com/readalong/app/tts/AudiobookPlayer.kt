@@ -156,11 +156,8 @@ class AudiobookPlayer {
             voiceId = voiceId,
             onRange = { start, end ->
                 if (currentGeneration == generation) {
-                    _state.update {
-                        it.copy(
-                            wordStart = sentence.start + start.coerceIn(0, sentence.text.length),
-                            wordEnd = sentence.start + end.coerceIn(0, sentence.text.length),
-                        )
+                    wordSpan(index, start, end)?.let { span ->
+                        _state.update { it.copy(wordStart = span.first, wordEnd = span.second) }
                     }
                 }
             },
@@ -173,6 +170,26 @@ class AudiobookPlayer {
                 }
             },
         )
+    }
+
+    /**
+     * Maps an engine-reported character range onto whole words of
+     * [sentenceIndex], returning null when it does not cover any of them.
+     * Engines report per-character ranges or offsets past the sentence, so
+     * trusting them directly paints stray letters; snapping to the script's
+     * words keeps the highlight on something that is actually spoken.
+     */
+    private fun wordSpan(sentenceIndex: Int, start: Int, end: Int): Pair<Int, Int>? {
+        val current = script ?: return null
+        val sentence = current.sentences.getOrNull(sentenceIndex) ?: return null
+        val words = current.wordsOf(sentenceIndex)
+        if (words.isEmpty()) return null
+        val from = start.coerceIn(0, sentence.text.length)
+        val to = end.coerceIn(from, sentence.text.length)
+        if (to <= from) return null
+        val first = current.wordAt(sentence.start + from).coerceIn(words.first, words.last)
+        val last = current.wordAt(sentence.start + to - 1).coerceIn(first, words.last)
+        return current.words[first].start to current.words[last].end
     }
 
     private fun advance() {
