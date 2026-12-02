@@ -14,11 +14,11 @@ Workflow for this file (agents: follow it exactly, it prevents lost work):
 
 ## Active TODOs
 
-- Add a preview in settings for what the theme changes will look like.
 - We should add support for much larger free TTS models that sound really good and have good pacing. Are there any better ones (parked — see Need user input)
 
 ## Manual Confirmation
 
+- Add a preview in settings for what the theme changes will look like. (DECISION_LOG 5, 4bfda50) — build green; needs a visual check of the miniature page on all four themes and at large text sizes.
 - The karaoke feature is highlighting random individual letters. Also it doesn't seem to be following allong with the ai voice, just the normal TTS. (DECISION_LOG 2, 5b72616) — unit tests green; needs an on-device listen: system voice should highlight whole words, neural voice should highlight the sentence only.
 - The voice picker should follow the theme of the app — done with: The voice picker should play a sample when it is clicked. (DECISION_LOG 3, 94d4b05) — needs a visual/audio check in the reader sheet and in Settings.
 - When scrolling, if audio isn't playing, the sentence should be changed as the user scrolls (incase they are reading themselves). We should keep their place this way. (DECISION_LOG 4, ab6ad3e) — unit tests green; needs an on-device scroll-then-reopen check.
