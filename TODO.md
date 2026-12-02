@@ -9,20 +9,19 @@ Workflow for this file (agents: follow it exactly, it prevents lost work):
 
 ## Need user input
 
-- 
+- Larger free TTS models (parked TODO): which direction? (a) quality-first on-device neural voice ~80-100M params (e.g. Kokoro-82M) — needs ONNX/runtime work and a ~300-400MB download; (b) more Piper/VITS-style voices via the existing MediaPipe path — cheap to add, modest quality; (c) cloud-quality "free" models (Orpheus-3B class) — too large for phones as-is. Also: how much per-voice download size is acceptable, and must it stay fully offline?
+- AI/neural voice highlighting: the MediaPipe neural engine cannot report word timings, so the current fallback paints a guessed word on a timer. Confirm the desired behaviour — sentence-level highlight only (recommended), or keep the guessed word highlight and accept drift? The random-letter bug is being fixed regardless.
 
 ## Active TODOs
 
-- The karaoke feature is highlighting random individual letters. Also it doesn't seem to be following allong with the ai voice, just the normal TTS. Is that expected? If so when using the ai voice we should probably only show the sentence being read as highlighted.
-- The voice picker should follow the theme of the app
-- The voice picker should play a sample when it is clicked.
-- We should add support for much larger free TTS models that sound really good and have good pacing. Are there any better ones
 - Add a preview in settings for what the theme changes will look like.
-- When scrolling, if audio isn't playing, the sentence should be changed as the user scrolls (incase they are reading themselves). We should keep their place this way.
+- We should add support for much larger free TTS models that sound really good and have good pacing. Are there any better ones (parked — see Need user input)
 
 ## Manual Confirmation
 
-- 
+- The karaoke feature is highlighting random individual letters. Also it doesn't seem to be following allong with the ai voice, just the normal TTS. (DECISION_LOG 2, 5b72616) — unit tests green; needs an on-device listen: system voice should highlight whole words, neural voice should highlight the sentence only.
+- The voice picker should follow the theme of the app — done with: The voice picker should play a sample when it is clicked. (DECISION_LOG 3, 94d4b05) — needs a visual/audio check in the reader sheet and in Settings.
+- When scrolling, if audio isn't playing, the sentence should be changed as the user scrolls (incase they are reading themselves). We should keep their place this way. (DECISION_LOG 4, ab6ad3e) — unit tests green; needs an on-device scroll-then-reopen check.
 
 ## Successful confirmation (keep this secton, but remove items as they are added to the decision log)
 
