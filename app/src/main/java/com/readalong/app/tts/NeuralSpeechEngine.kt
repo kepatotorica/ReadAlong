@@ -31,7 +31,8 @@ import kotlin.math.max
 /**
  * On-device neural voices packaged as LiteRT-LM MediaPipe bundles. Synthesis is
  * streamed and written straight into an [AudioTrack]; word timestamps from the
- * model drive the same karaoke callback as the system engine.
+ * model drive the same karaoke callback as the system engine when the model
+ * reports them, and the sentence stays highlighted when it does not.
  */
 class NeuralSpeechEngine(
     context: Context,
@@ -111,8 +112,6 @@ class NeuralSpeechEngine(
             var sampleRateHz = NEURAL_SAMPLE_RATE
             var renderedSamples = 0L
             try {
-                val estimatedTotalSamples =
-                    (text.length / ESTIMATED_CHARS_PER_SECOND * NEURAL_SAMPLE_RATE).toLong()
                 val options = SynthesisOptions(
                     voiceId = effectiveVoice,
                     locale = if (spec.passLocaleWithExplicitVoice) locale else null,
@@ -148,16 +147,10 @@ class NeuralSpeechEngine(
                                 }
                             }
                         }
-                    } else if (estimatedTotalSamples > 0L) {
-                        val offset = (
-                            renderedSamples.toFloat() / estimatedTotalSamples * text.length
-                            ).toInt().coerceIn(0, text.length)
-                        mainHandler.post {
-                            if (currentGeneration == generation) {
-                                onRange(offset, (offset + 1).coerceAtMost(text.length))
-                            }
-                        }
                     }
+                    // Without model-reported word timings there is no honest word
+                    // position, so the reader keeps the whole-sentence highlight
+                    // rather than guessing at letters.
                     ensureActive()
                 }
 
@@ -324,6 +317,5 @@ class NeuralSpeechEngine(
 
     private companion object {
         const val NEURAL_SAMPLE_RATE = 24_000
-        const val ESTIMATED_CHARS_PER_SECOND = 14f
     }
 }

@@ -158,11 +158,15 @@ class PlatformSpeechEngine(context: Context) : SpeechEngine {
             request?.onDone()
         }
 
+        // A late error for an utterance we already replaced must not tear down
+        // the sentence that is speaking now.
         override fun onError(utteranceId: String?) {
+            if (utteranceId != activeUtteranceId) return
             failCurrent()
         }
 
         override fun onError(utteranceId: String?, errorCode: Int) {
+            if (utteranceId != activeUtteranceId) return
             failCurrent()
         }
     }
