@@ -1,15 +1,21 @@
 package com.readalong.app.ui.settings
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,10 +26,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.readalong.app.data.ReaderFont
 import com.readalong.app.data.ReaderTheme
 import com.readalong.app.data.ReadingPreferences
+import com.readalong.app.ui.theme.ReaderPaletteTheme
+import com.readalong.app.ui.theme.readerPalette
+import com.readalong.app.ui.theme.readerTextStyle
 import kotlin.math.roundToInt
 
 private fun readerThemeLabel(theme: ReaderTheme): String = when (theme) {
@@ -31,6 +46,71 @@ private fun readerThemeLabel(theme: ReaderTheme): String = when (theme) {
     ReaderTheme.SEPIA -> "Sepia"
     ReaderTheme.NIGHT -> "Night"
     ReaderTheme.SLATE -> "Slate"
+}
+
+/**
+ * A miniature reading page in the selected paper theme, so the page colours, the
+ * text style and the reading highlight can be judged without opening a book.
+ */
+@Composable
+private fun ReadingThemePreview(
+    theme: ReaderTheme,
+    fontSizeSp: Int,
+    lineHeight: Float,
+    font: ReaderFont,
+) {
+    val palette = readerPalette(theme)
+    ReaderPaletteTheme(palette) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 2.dp),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.background,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Preview · ${readerThemeLabel(theme)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                    )
+                }
+                Text(
+                    text = sampleParagraph(palette.accent),
+                    style = readerTextStyle(fontSizeSp, lineHeight, font),
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+        }
+    }
+}
+
+/** Sample book text with the same sentence and word highlight the reader draws. */
+private fun sampleParagraph(accent: Color) = buildAnnotatedString {
+    append("The lamp was still burning as she turned ")
+    withStyle(SpanStyle(background = accent.copy(alpha = 0.11f))) {
+        append("the ")
+        withStyle(SpanStyle(background = accent.copy(alpha = 0.30f), fontWeight = FontWeight.Medium)) {
+            append("last")
+        }
+        append(" page")
+    }
+    append(" of the book.")
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -123,6 +203,12 @@ fun ReadingPreferencesControls(
                 )
             }
         }
+        ReadingThemePreview(
+            theme = preferences.theme,
+            fontSizeSp = fontSize,
+            lineHeight = lineHeight,
+            font = preferences.font,
+        )
 
         Row(
             modifier = Modifier
