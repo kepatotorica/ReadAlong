@@ -16,3 +16,7 @@ local.properties
 .projectmem/structure.json
 
 .codegraph/
+
+# Release signing (never commit)
+keystore.properties
+*.jks

@@ -1,0 +1,14 @@
+release_source: ./app/build/outputs/apk/release/app-release.apk
+name: ReadAlong
+summary: E-reader with an audiobook mode that highlights each word as it is spoken.
+description: |
+  ReadAlong is an Android e-reader with an optional audiobook mode that
+  paints each word as it is spoken, like karaoke lyrics.
+
+  - Library with covers and per-book reading position
+  - EPUB, MOBI, PDF, DOCX, ODT, FB2, RTF, HTML, Markdown and TXT
+  - Audiobook mode with speed, voice and per-sentence start
+  - Background playback with lock-screen and headset controls
+  - Sleep timer and on-device neural voices
+tags: [books, reading]
+metadata_sources: []
